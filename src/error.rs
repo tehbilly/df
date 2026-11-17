@@ -46,6 +46,8 @@ pub enum Error {
     TemplateError(#[from] minijinja::Error),
     #[error(transparent)]
     SerdeJsonError(#[from] serde_json::Error),
+    #[error(transparent)]
+    DialoguerError(#[from] dialoguer::Error),
 }
 
 impl From<String> for Error {

@@ -1,23 +1,11 @@
 use std::{
     io,
-    io::{
-        IsTerminal,
-        Write,
-    },
+    io::IsTerminal,
     path::Path,
 };
 
 use crossterm::{
     ExecutableCommand,
-    event,
-    event::{
-        Event,
-        KeyCode,
-        KeyEvent,
-        KeyEventKind,
-        KeyModifiers,
-        read,
-    },
     terminal::{
         EnterAlternateScreen,
         LeaveAlternateScreen,
@@ -25,49 +13,10 @@ use crossterm::{
         enable_raw_mode,
     },
 };
-use ratatui::{
-    Terminal,
-    TerminalOptions,
-    Viewport,
-    backend::CrosstermBackend,
-    style::{
-        Color,
-        Modifier,
-        Style,
-    },
-    text::{
-        Line,
-        Span,
-    },
-    widgets::{
-        Block,
-        List,
-        ListItem,
-        ListState,
-    },
-};
 use tracing::{
     debug,
     warn,
 };
-
-use crate::error::IoContext;
-
-/// Guard so that raw mode is disabled if something panics
-pub(crate) struct RawMode;
-
-impl RawMode {
-    pub(crate) fn enter() -> std::io::Result<Self> {
-        enable_raw_mode()?;
-        Ok(Self)
-    }
-}
-
-impl Drop for RawMode {
-    fn drop(&mut self) {
-        let _ = disable_raw_mode();
-    }
-}
 
 #[allow(unused)]
 enum AltRawModeTarget {
@@ -81,9 +30,9 @@ pub(crate) struct AltRawMode {
 }
 
 impl AltRawMode {
-    pub(crate) fn stdout() -> std::io::Result<Self> {
+    pub(crate) fn stdout() -> io::Result<Self> {
         enable_raw_mode()?;
-        std::io::stdout().execute(EnterAlternateScreen)?;
+        io::stdout().execute(EnterAlternateScreen)?;
         Ok(Self {
             target: AltRawModeTarget::Stdout,
         })
@@ -94,198 +43,70 @@ impl Drop for AltRawMode {
     fn drop(&mut self) {
         match self.target {
             AltRawModeTarget::Stdout => {
-                let _ = std::io::stdout().execute(LeaveAlternateScreen);
+                let _ = io::stdout().execute(LeaveAlternateScreen);
             },
             AltRawModeTarget::Stderr => {
-                let _ = std::io::stderr().execute(LeaveAlternateScreen);
+                let _ = io::stderr().execute(LeaveAlternateScreen);
             },
         }
         let _ = disable_raw_mode();
     }
 }
 
-pub(crate) struct MultiSelect {
-    title: String,
-    // (label, is_selected)
-    items: Vec<(String, bool)>,
-    state: ListState,
+/// Ask the user to pick any number of items. `items` are `(label, initially_selected)` pairs.
+///
+/// Returns the labels of the selected items. Returns an empty list without prompting when not attached to a TTY or
+/// when there is nothing to select, and an error if the user cancels.
+pub(crate) fn multiselect<S: Into<String>>(title: S, items: &[(String, bool)]) -> crate::core::Result<Vec<String>> {
+    if items.is_empty() {
+        warn!("no items to select");
+        return Ok(Vec::new());
+    }
+
+    let title = title.into();
+    if !io::stdin().is_terminal() || !io::stdout().is_terminal() {
+        debug!(title, "Not a TTY, skipping multiselect");
+        return Ok(Vec::new());
+    }
+
+    let selected = dialoguer::MultiSelect::new()
+        .with_prompt(&title)
+        .items_checked(items.iter().map(|(label, checked)| (label.as_str(), *checked)))
+        .interact_opt()?
+        .ok_or_else(|| crate::error::Error::ErrorMessage("user canceled selection".into()))?;
+
+    Ok(labels_at(items, &selected))
 }
 
-impl MultiSelect {
-    pub(crate) fn new<S: AsRef<str>>(title: S, items: &[(String, bool)]) -> Self {
-        let title = title.as_ref().to_string();
-        let items = items.to_vec();
-        let mut state = ListState::default();
-        state.select(Some(0));
-        Self { title, items, state }
-    }
-
-    pub(crate) fn toggle_selection(&mut self) {
-        if let Some(i) = self.state.selected() {
-            self.items[i].1 = !self.items[i].1;
-        }
-    }
-
-    fn next(&mut self) {
-        let i = match self.state.selected() {
-            None => 0,
-            Some(i) => {
-                if i >= self.items.len() - 1 {
-                    0
-                } else {
-                    i + 1
-                }
-            },
-        };
-        self.state.select(Some(i));
-    }
-
-    fn previous(&mut self) {
-        let i = match self.state.selected() {
-            None => 0,
-            Some(i) => {
-                if i == 0 {
-                    self.items.len() - 1
-                } else {
-                    i - 1
-                }
-            },
-        };
-        self.state.select(Some(i));
-    }
-
-    pub(crate) fn run(&mut self) -> crate::core::Result<Vec<String>> {
-        if self.items.is_empty() {
-            warn!("no items to select");
-            return Ok(Vec::new());
-        }
-
-        let num_lines = self.items.len() + 1;
-        let backend = CrosstermBackend::new(std::io::stdout());
-        let mut terminal = Terminal::with_options(backend, TerminalOptions {
-            viewport: Viewport::Inline(num_lines as u16),
-        })
-        .io_err("unable to create terminal")?;
-
-        // Raw mode, but don't enter alternate screen
-        let _guard = RawMode::enter().io_err("unable to enter raw mode")?;
-
-        // Run the app
-        self.run_app(&mut terminal)?;
-
-        // Insert a newline so we don't write over the list
-        println!();
-
-        let selected = self
-            .items
-            .iter()
-            .filter(|(_, selected)| *selected)
-            .map(|(label, _)| label.clone())
-            .collect::<Vec<_>>();
-
-        Ok(selected)
-    }
-
-    fn run_app(&mut self, terminal: &mut Terminal<CrosstermBackend<std::io::Stdout>>) -> crate::core::Result<()> {
-        loop {
-            // Draw the UI
-            terminal
-                .draw(|f| {
-                    let items: Vec<ListItem> = self
-                        .items
-                        .iter()
-                        .map(|(label, is_selected)| {
-                            let prefix = if *is_selected { "[x] " } else { "[ ] " };
-                            let prefix_style = if *is_selected {
-                                Style::default().fg(Color::Green)
-                            } else {
-                                Style::default()
-                            };
-                            let content = Line::from(vec![Span::styled(prefix, prefix_style), Span::raw(label)]);
-                            ListItem::new(content)
-                        })
-                        .collect();
-
-                    let list = List::new(items)
-                        .block(Block::default().title(self.title.clone()))
-                        .highlight_style(Style::default().add_modifier(Modifier::BOLD))
-                        .highlight_symbol(">> ");
-
-                    f.render_stateful_widget(list, f.area(), &mut self.state);
-                })
-                .io_err("unable to render terminal")?;
-
-            // Handle input
-            if let Event::Key(key) = event::read().io_err("unable to read event")?
-                && key.is_press()
-            {
-                match key.code {
-                    KeyCode::Char('q') | KeyCode::Esc => {
-                        return Err(crate::error::Error::ErrorMessage("user canceled selection".into()));
-                    },
-                    KeyCode::Enter => {
-                        // Done selecting
-                        return Ok(());
-                    },
-                    KeyCode::Char('k') | KeyCode::Up => self.previous(),
-                    KeyCode::Char('j') | KeyCode::Down => self.next(),
-                    KeyCode::Char(' ') => self.toggle_selection(),
-                    _ => {},
-                };
-            }
-        }
-    }
+/// Map selected indices back to their labels, preserving index order.
+fn labels_at(items: &[(String, bool)], indices: &[usize]) -> Vec<String> {
+    indices
+        .iter()
+        .filter_map(|&i| items.get(i))
+        .map(|(label, _)| label.clone())
+        .collect()
 }
 
-/// Ask a yes/no question
-pub(crate) fn confirm<S: AsRef<str>>(prompt: S, default: bool) -> crate::core::Result<bool> {
-    let prompt = prompt.as_ref();
-
+/// Ask a yes/no question. Returns `false` without prompting when not attached to a TTY.
+pub(crate) fn confirm<S: Into<String>>(prompt: S, default: bool) -> crate::core::Result<bool> {
+    let prompt = prompt.into();
     if !io::stdin().is_terminal() || !io::stdout().is_terminal() {
         debug!(prompt, "Not a TTY, skipping confirmation");
         return Ok(false);
     }
-
-    if default {
-        print!("{prompt} [Y/n] ");
-    } else {
-        print!("{prompt} [y/N] ");
-    }
-    io::stdout().flush().io_err("unable to flush stdout")?;
-
-    let _guard = RawMode::enter().io_err("unable to enter raw mode")?;
-    loop {
-        if let Event::Key(KeyEvent {
-            code, modifiers, kind, ..
-        }) = read().io_err("reading character")?
-        {
-            if kind != KeyEventKind::Press {
-                continue;
-            }
-
-            // Let ctrl+c bail even in raw mode
-            if modifiers.contains(KeyModifiers::CONTROL) && code == KeyCode::Char('c') {
-                return Err(crate::error::Error::ErrorMessage(String::from("interrupted: ctrl+c")));
-            }
-
-            if code == KeyCode::Enter {
-                debug!("Enter was pressed, returning default");
-                return Ok(default);
-            }
-
-            return Ok(matches!(code, KeyCode::Char('y') | KeyCode::Char('Y')));
-        }
-    }
+    Ok(dialoguer::Confirm::new()
+        .with_prompt(prompt)
+        .default(default)
+        .interact()?)
 }
 
-pub(crate) fn prompt<S: AsRef<str>>(prompt: S) -> crate::core::Result<String> {
-    let prompt = prompt.as_ref();
-    print!("{}", prompt);
-    io::stdout().flush().io_err("unable to flush stdout")?;
-    
-    let mut input = String::new();
-    io::stdin().read_line(&mut input).io_err("unable to read input")?;
-    Ok(input.trim().to_string())
+pub(crate) fn prompt<S: Into<String>>(prompt: S) -> crate::core::Result<String> {
+    let prompt = prompt.into();
+    let answer = dialoguer::Input::<String>::new()
+        .allow_empty(true) // Will error on empty result otherwise
+        .with_prompt(prompt)
+        .interact_text()?;
+    Ok(answer.trim().to_string())
 }
 
 pub(crate) fn path_rel_to<P: AsRef<Path>>(path: P, rel_to: P) -> String {
@@ -306,5 +127,30 @@ pub(crate) fn path_rel_to_home<P: AsRef<Path>>(path: P) -> String {
         format!("~/{}", rel_path.display())
     } else {
         path.to_string_lossy().to_string()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn items() -> Vec<(String, bool)> {
+        ["a", "b", "c"].iter().map(|s| (s.to_string(), false)).collect()
+    }
+
+    #[test]
+    fn labels_at_maps_indices_to_labels() {
+        assert_eq!(labels_at(&items(), &[0, 2]), vec!["a", "c"]);
+        assert!(labels_at(&items(), &[]).is_empty());
+    }
+
+    #[test]
+    fn labels_at_ignores_out_of_range_indices() {
+        assert_eq!(labels_at(&items(), &[1, 9]), vec!["b"]);
+    }
+
+    #[test]
+    fn multiselect_empty_items_returns_empty() {
+        assert!(multiselect("title", &[]).unwrap().is_empty());
     }
 }

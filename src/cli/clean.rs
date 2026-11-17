@@ -33,8 +33,7 @@ pub(crate) fn run(flags: &GlobalFlags, yes: bool) -> crate::core::Result<()> {
             ManagedEntry::Orphaned { module, .. } => {
                 let mut answer = yes;
                 if !answer {
-                    answer = confirm(format!("remove: {}", path.display()), true)?;
-                    println!("{}", if answer { "y".green() } else { "n".red() });
+                    answer = confirm(format!("remove: {}", path.display()), false)?;
                 }
                 let action = if answer {
                     style("Removing").green().bold()

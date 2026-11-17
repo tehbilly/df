@@ -1,8 +1,5 @@
 use std::{
-    io::{
-        IsTerminal,
-        Write,
-    },
+    io::Write,
     path::Path,
 };
 
@@ -16,8 +13,8 @@ use crate::{
     cli::{
         GlobalFlags,
         tui::{
-            MultiSelect,
             confirm,
+            multiselect,
             prompt,
         },
     },
@@ -98,7 +95,7 @@ pub(crate) fn setup_local_config<P: AsRef<Path>>(flags: &GlobalFlags, target_dir
     let local_template = flags.source_dir.join("local.template.lua");
     let local_path = target_dir.join("local.lua");
     let use_local_template =
-        local_template.exists() && confirm("Do you want to use local.template.lua as template", true)?;
+        local_template.exists() && confirm("Do you want to use local.template.lua as template?", true)?;
 
     let lua = create_vm()?;
     let global_config = load_global_config(&lua, &config_path)?;
@@ -110,8 +107,8 @@ pub(crate) fn setup_local_config<P: AsRef<Path>>(flags: &GlobalFlags, target_dir
         .collect::<Vec<_>>();
 
     // Select modules if interactive, otherwise don't activate any modules
-    let module_names = if !use_local_template && std::io::stdin().is_terminal() && std::io::stdout().is_terminal() {
-        MultiSelect::new("Select modules to activate", modules.as_slice()).run()?
+    let module_names = if !use_local_template {
+        multiselect("Select modules to activate", modules.as_slice())?
     } else {
         vec![]
     };
@@ -149,7 +146,7 @@ pub(crate) fn setup_local_config<P: AsRef<Path>>(flags: &GlobalFlags, target_dir
 
     for var_name in undeclared {
         debug!("Prompting for var: {}", var_name);
-        let value = prompt(format!("Value for var: {}", var_name))?;
+        let value = prompt(format!("Value for '{}'", var_name))?;
         ctx_set_nested_value(&mut vars, var_name, serde_json::to_value(&value)?)?;
     }
 

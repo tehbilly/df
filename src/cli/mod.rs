@@ -124,6 +124,7 @@ where
 
     // Set up tracing subscriber based on requested verbosity
     tracing_subscriber::fmt::fmt()
+        .without_time()
         .with_level(true)
         .with_max_level(match app.global.verbose {
             2 => LevelFilter::TRACE,
