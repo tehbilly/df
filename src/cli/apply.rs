@@ -95,14 +95,18 @@ pub(crate) fn run(flags: &GlobalFlags, module: Option<String>, dry_run: bool, fo
                     // TODO: Add confirmation if force is false
                     if force {
                         let dest = item.op.dst.clone();
-                        warn!(?dest, "Called with --force, backing up target before deploying.");
-                        if backup_dir.is_none() {
-                            backup_dir = Some(BackupDir::create(&flags.source_dir, &flags.output_dir)?);
-                        }
-                        if let Err(err) = backup_dir.as_ref().unwrap().backup_file(&dest) {
-                            error!(?err, ?dest, "Failed to backup file");
-                            failed_modules.push(module_name.clone());
-                            continue 'module_loop;
+                        if dry_run {
+                            warn!(?dest, "Called with --force, would back up target before deploying.");
+                        } else {
+                            warn!(?dest, "Called with --force, backing up target before deploying.");
+                            if backup_dir.is_none() {
+                                backup_dir = Some(BackupDir::create(&flags.source_dir, &flags.output_dir)?);
+                            }
+                            if let Err(err) = backup_dir.as_ref().unwrap().backup_file(&dest) {
+                                error!(?err, ?dest, "Failed to backup file");
+                                failed_modules.push(module_name.clone());
+                                continue 'module_loop;
+                            }
                         }
                         let vars = merge_vars([&module.vars, &local_config.vars_for(module_name)]);
                         if let Err(err) = perform_op(&item.op, &vars, dry_run) {

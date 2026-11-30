@@ -255,3 +255,27 @@ fn apply_module_flag_only_deploys_named_module() {
     // mod_b's file is not deployed
     assert!(!env.output_path_exists("b"), "mod_b should not be deployed");
 }
+
+#[test]
+fn apply_force_dry_run_does_not_back_up_or_modify() {
+    let env = helpers::TempDotfiles::new();
+    setup_basic(&env);
+    std::fs::write(
+        env.repo_dir().join("config.lua"),
+        r#"return {
+          modules = {
+              base = { files = { { src = "shell/aliases", dst = ".config/shell/aliases", type = "copy" } } }
+          }
+      }"#,
+    )
+    .unwrap();
+    env.cmd().arg("apply").assert().success();
+    let dst = env.output_dir().join(".config/shell/aliases");
+    std::fs::write(&dst, "user modification").unwrap();
+
+    env.cmd().args(["apply", "--force", "--dry-run"]).assert().success();
+
+    // Destination untouched and no backup directory created
+    assert_eq!(std::fs::read_to_string(&dst).unwrap(), "user modification");
+    assert!(!env.repo_dir().join(".backups").exists());
+}
