@@ -36,8 +36,8 @@ pub enum EntryType {
     Template,
 }
 
-impl From<mlua::String> for EntryType {
-    fn from(value: mlua::String) -> Self {
+impl From<mlua::LuaString> for EntryType {
+    fn from(value: mlua::LuaString) -> Self {
         value.to_string_lossy().into()
     }
 }

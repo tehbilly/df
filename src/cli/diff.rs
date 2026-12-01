@@ -473,7 +473,7 @@ impl DiffState {
             return Ok(());
         }
 
-        let old = fs::read_to_string(&op.dst).io_err(format!("reading file: {}", &op.dst.display()))?;
+        let old = fs::read_to_string(&op.dst).io_err(format!("reading file: {}", op.dst.display()))?;
         let new = if op.entry_type == EntryType::Template {
             let module = self
                 .global_config
@@ -481,10 +481,10 @@ impl DiffState {
                 .get(&op.module_name)
                 .expect("module should exist");
             let vars = merge_vars([&module.vars, &self.local_config.vars_for(&op.module_name)]);
-            let src = fs::read_to_string(&op.src).io_err(format!("reading file: {}", &op.src.display()))?;
+            let src = fs::read_to_string(&op.src).io_err(format!("reading file: {}", op.src.display()))?;
             render_template(&src, &vars)?
         } else {
-            fs::read_to_string(&op.src).io_err(format!("reading file: {}", &op.src.display()))?
+            fs::read_to_string(&op.src).io_err(format!("reading file: {}", op.src.display()))?
         };
 
         let diff = diff_lines(&old, &new);

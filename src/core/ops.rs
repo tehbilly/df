@@ -45,8 +45,8 @@ pub(crate) fn perform_op(
             if !dry_run {
                 std::fs::copy(&op.src, &op.dst).io_err(format!(
                     "copying file: {} -> {}",
-                    &op.src.display(),
-                    &op.dst.display()
+                    op.src.display(),
+                    op.dst.display(),
                 ))?;
             }
         },
@@ -56,7 +56,7 @@ pub(crate) fn perform_op(
                 let src = std::fs::read_to_string(&op.src)
                     .io_err(format!("error reading to string: {}", op.src.display()))?;
                 let out = render_template(&src, vars)?;
-                std::fs::write(&op.dst, out).io_err(format!("writing template to: {}", &op.dst.display()))?;
+                std::fs::write(&op.dst, out).io_err(format!("writing template to: {}", op.dst.display()))?;
             }
         },
     }

@@ -120,7 +120,7 @@ impl State {
         I: IntoIterator<Item = String>,
     {
         let active_names = active_modules.into_iter().collect::<std::collections::HashSet<_>>();
-        for (_, entry) in self.managed.iter_mut() {
+        for entry in self.managed.values_mut() {
             match entry {
                 ManagedEntry::Symlink {
                     module,
