@@ -6,6 +6,10 @@ variables, and react to the current machine's environment.
 
 ## Installation
 
+> [!NOTE]
+> Prebuilt Linux binaries are built on Ubuntu 22.04 and need glibc 2.35 or newer.
+> On older distributions you may need to build from source.
+
 - Download a binary for your platform from [releases](https://github.com/tehbilly/df/releases).
 - Using `cargo install`:
   ```shell
@@ -289,13 +293,3 @@ All subcommands accept these flags:
   -c, --config-path <FILE> Path to local.lua (default: <source-dir>/local.lua)
   -v, --verbose            Enable debug logging (-vv for trace)
 ```
-
-## Wishlist
-
-Things I'd like to add at some point
-
-- [ ] Repo-specific `local.lua` template for setting up new machines. Should be used when present instead of default.
-  - Also a way to prompt for var overrides
-- [ ] Clean(er) way to make aliases for groups of configs 
-- [ ] Tests/filters/etc. for helpers in templates
-- [ ] A way to test what modules are active
