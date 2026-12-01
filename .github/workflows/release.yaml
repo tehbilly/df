@@ -12,7 +12,34 @@ env:
   CRATE_NAME: df
 
 jobs:
+  preflight:
+    name: Preflight checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Tag matches Cargo.toml version
+        run: |
+          TAG_VERSION="${GITHUB_REF_NAME#v}"
+          CRATE_VERSION="$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[0].version')"
+          if [ "$TAG_VERSION" != "$CRATE_VERSION" ]; then
+            echo "::error::Tag v${TAG_VERSION} does not match Cargo.toml version ${CRATE_VERSION}"
+            exit 1
+          fi
+
+      - name: Cargo.lock is up to date
+        # Not --no-deps: that skips the lockfile check entirely. Without it, --locked fails if Cargo.lock would change.
+        run: |
+          if ! cargo metadata --locked --format-version 1 > /dev/null; then
+            echo "::error::Cargo.lock is out of date. Run 'cargo update -w' (or 'cargo build'), commit it, and re-tag."
+            exit 1
+          fi
+
+      - name: cargo test
+        run: cargo test
+
   build-and-release:
+    needs: preflight
     name: Build - ${{ matrix.target }}
     runs-on: ${{ matrix.os }}
     strategy:
@@ -60,16 +87,14 @@ jobs:
         if: runner.os != 'Windows'
         shell: bash
         run: |
-          VERSION="${GITHUB_REF#refs/tags/v}"
           ARCHIVE="${CRATE_NAME}-${{ matrix.target }}.tar.gz"
-          tar -czf "$ARCHIVE" -C target/${{ matrix.target }}/release $CRATE_NAME
+          tar -czf "$ARCHIVE" -C "target/${{ matrix.target }}/release" "${CRATE_NAME}"
           shasum -a 256 "$ARCHIVE" > "${ARCHIVE}.sha256"
 
       - name: Create Archive (windows)
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          $VERSION = $env:GITHUB_REF.Replace("refs/tags/v", "")
           $ARCHIVE = "${env:CRATE_NAME}-${{ matrix.target }}.zip"
           Compress-Archive -Path target\${{ matrix.target }}\release\${env:CRATE_NAME}.exe -DestinationPath $ARCHIVE
           $hash = (Get-FileHash -Path $ARCHIVE -Algorithm SHA256).Hash.ToLower()
