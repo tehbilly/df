@@ -33,7 +33,7 @@ fn get_default_output_dir() -> PathBuf {
 }
 
 fn get_default_state_dir() -> PathBuf {
-    dir_spec::state_home().expect("State directory not found").join("df")
+    dir_spec::state_home().expect("State directory not found").join("ludo")
 }
 
 fn get_default_source_dir() -> PathBuf {
@@ -105,8 +105,8 @@ pub(crate) enum Commands {
 }
 
 #[derive(Parser)]
-#[command(name = "df", version)]
-#[command(about = "A(nother) dotfile manager")]
+#[command(name = "ludo", version)]
+#[command(about = "A Lua-powered dotfile manager")]
 pub(crate) struct Cli {
     #[clap(flatten)]
     pub global: GlobalFlags,

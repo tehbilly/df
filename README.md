@@ -1,4 +1,4 @@
-# df
+# ludo
 
 A Lua-powered dotfile manager. Configuration lives in Lua, giving you the full
 power of a real scripting language to conditionally activate modules, set
@@ -10,18 +10,18 @@ variables, and react to the current machine's environment.
 > Prebuilt Linux binaries are built on Ubuntu 22.04 and need glibc 2.35 or newer.
 > On older distributions you may need to build from source.
 
-- Download a binary for your platform from [releases](https://github.com/tehbilly/df/releases).
+- Download a binary for your platform from [releases](https://github.com/tehbilly/ludo/releases).
 - Using `cargo install`:
   ```shell
-  cargo install --locked --git https://github.com/tehbilly/df
+  cargo install --locked --git https://github.com/tehbilly/ludo
   ```
 - Or with [cargo binstall](https://github.com/cargo-bins/cargo-binstall):
   ```shell
-  cargo binstall [--locked] --git https://github.com/tehbilly/df df
+  cargo binstall [--locked] --git https://github.com/tehbilly/ludo ludo
   ```
 - Or with [mise](https://mise.jdx.dev):
   ```shell
-  mise use -g github:tehbilly/df
+  mise use -g github:tehbilly/ludo
   ```
 
 ## Concepts
@@ -42,19 +42,19 @@ or extend variables defined in `config.lua`.
 
 ```sh
 # Initialize a new dotfile repo in the current directory
-df init
+ludo init
 
 # Edit config.lua to define your modules, then activate some in local.lua
-df apply
+ludo apply
 
-# Check what df is managing and whether anything is out of date
-df status
+# Check what ludo is managing and whether anything is out of date
+ludo status
 
 # Preview pending changes before applying
-df diff
+ludo diff
 ```
 
-By default `df` reads from the current directory and deploys to `$HOME`. Both
+By default `ludo` reads from the current directory and deploys to `$HOME`. Both
 can be overridden — see [Global Flags](#global-flags).
 
 ## Configuration
@@ -239,12 +239,12 @@ return {
 
 ## Commands
 
-### `df init [DIR]`
+### `ludo init [DIR]`
 
 Bootstraps a dotfile repository with starter `config.lua` and `local.lua`
 files. Defaults to the current directory.
 
-### `df apply`
+### `ludo apply`
 
 Deploys all active modules from `local.lua` to the output directory.
 
@@ -255,26 +255,26 @@ OPTIONS:
   -f, --force           Back up and overwrite externally-modified files
 ```
 
-When a destination file already exists and was not placed there by `df`,
+When a destination file already exists and was not placed there by `ludo`,
 apply will skip it and warn. Pass `--force` to back it up under `.backups/`
 and proceed.
 
-### `df status`
+### `ludo status`
 
 Shows the current state of every managed file — clean, source changed,
 externally modified, or not yet deployed.
 
-### `df diff`
+### `ludo diff`
 
 Shows a unified diff of pending changes for copy and template entries whose
 source has changed since the last apply.
 
-### `df list`
+### `ludo list`
 
 Lists all modules defined in `config.lua` and whether each is active in
 `local.lua`.
 
-### `df clean`
+### `ludo clean`
 
 Removes files that were managed by a module no longer active in `local.lua`
 (orphans). Prompts for confirmation on each file; pass `--yes` to skip prompts.

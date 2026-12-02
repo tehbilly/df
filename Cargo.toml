@@ -1,8 +1,8 @@
 [package]
-name = "df"
+name = "ludo"
 description = "A Lua-powered dotfile manager"
-repository = "https://github.com/tehbilly/df"
-version = "0.1.5"
+repository = "https://github.com/tehbilly/ludo"
+version = "0.2.0"
 edition = "2024"
 
 [dependencies]

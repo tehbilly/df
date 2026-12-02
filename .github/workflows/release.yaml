@@ -9,7 +9,7 @@ permissions:
   contents: write
 
 env:
-  CRATE_NAME: df
+  CRATE_NAME: ludo
 
 jobs:
   preflight:

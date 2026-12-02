@@ -551,36 +551,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "df"
-version = "0.1.5"
-dependencies = [
- "assert_cmd",
- "chrono",
- "clap",
- "color-eyre",
- "comfy-table",
- "crossterm",
- "dialoguer",
- "dir_spec",
- "hex",
- "indexmap",
- "minijinja",
- "mlua",
- "ratatui",
- "rust-embed",
- "serde",
- "serde_json",
- "sha2 0.11.3",
- "similar",
- "tempfile",
- "thiserror 2.0.21",
- "tracing",
- "tracing-subscriber",
- "walkdir",
- "whoami",
-]
-
-[[package]]
 name = "dialoguer"
 version = "0.12.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1051,6 +1021,36 @@ checksum = "a98fb6f037124098f4c2283286a0431a4bb0b1d243b90ca1a4d34dd268ea5b96"
 dependencies = [
  "cc",
  "which",
+]
+
+[[package]]
+name = "ludo"
+version = "0.2.0"
+dependencies = [
+ "assert_cmd",
+ "chrono",
+ "clap",
+ "color-eyre",
+ "comfy-table",
+ "crossterm",
+ "dialoguer",
+ "dir_spec",
+ "hex",
+ "indexmap",
+ "minijinja",
+ "mlua",
+ "ratatui",
+ "rust-embed",
+ "serde",
+ "serde_json",
+ "sha2 0.11.3",
+ "similar",
+ "tempfile",
+ "thiserror 2.0.21",
+ "tracing",
+ "tracing-subscriber",
+ "walkdir",
+ "whoami",
 ]
 
 [[package]]

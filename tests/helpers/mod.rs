@@ -43,7 +43,7 @@ impl TempDotfiles {
     }
 
     pub fn cmd(&self) -> assert_cmd::Command {
-        let mut cmd = assert_cmd::Command::cargo_bin("df").expect("Can not get cargo binary");
+        let mut cmd = assert_cmd::Command::cargo_bin("ludo").expect("Can not get cargo binary");
         cmd.args([
             "--source-dir",
             self.repo_dir().as_os_str().to_str().unwrap(),

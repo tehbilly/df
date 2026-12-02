@@ -28,11 +28,11 @@ pub(crate) fn create_vm() -> crate::core::Result<Lua> {
     module.set("which", lua.create_function(dotfiles_which)?)?;
 
     // Path helpers
-    let df_path = lua.create_table()?;
-    df_path.set("join", lua.create_function(dotfiles_path_join)?)?;
+    let ludo_path = lua.create_table()?;
+    ludo_path.set("join", lua.create_function(dotfiles_path_join)?)?;
 
     // Add sub-helpers
-    module.set("path", df_path)?;
+    module.set("path", ludo_path)?;
 
     // Allow helpers to be imports via dotfiles module
     lua.register_module("dotfiles", module)?;
